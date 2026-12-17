@@ -92,8 +92,22 @@ export function WordExplorer() {
 
   const isLoading = state.status === "loading";
 
+  // Texto anunciado por leitores de tela; o erro já é anunciado pelo painel (role="alert")
+  let announcement = "";
+  if (isLoading) announcement = "Carregando novas palavras.";
+  if (state.status === "success" && state.words.length > 0) {
+    announcement =
+      `${state.words.length} novas palavras carregadas: ` +
+      `${state.words.map((w) => w.word).join(", ")}.` +
+      (state.source === "fallback" ? " Palavras da nossa lista, o gerador está indisponível." : "");
+  }
+
   return (
     <section aria-labelledby="words-title" className="flex flex-col gap-6">
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 id="words-title" className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
@@ -122,7 +136,8 @@ export function WordExplorer() {
               Gerando palavras com IA. Isso pode levar alguns segundos...
             </p>
           )}
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando palavras">
+          {/* Oculto para leitores de tela: o carregamento é anunciado pela região role="status" */}
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true" data-skeleton>
             {Array.from({ length: SKELETON_COUNT }, (_, index) => (
               <li key={index} className="flex">
                 <WordCardSkeleton />

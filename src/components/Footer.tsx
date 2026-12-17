@@ -19,7 +19,7 @@ export function Footer() {
           <ul className="space-y-1">
             {MEMBERS.map((member) => (
               <li key={member.rm}>
-                {member.name} <span className="text-zinc-500">· {member.rm}</span>
+                {member.name} <span className="text-zinc-500 dark:text-zinc-400">· {member.rm}</span>
               </li>
             ))}
           </ul>
