@@ -1,8 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StatusPanel } from "@/components/StatusPanel";
 import { WordCard } from "@/components/WordCard";
+import { WordCardSkeleton } from "@/components/WordCardSkeleton";
 import type { Word, WordsErrorResponse, WordsResponse, WordsSource } from "@/types/word";
+
+const SKELETON_COUNT = 5;
+// Depois desse tempo carregando, avisa que a geração pode demorar
+const SLOW_NOTICE_MS = 5_000;
 
 type State =
   | { status: "loading"; words: Word[] }
@@ -24,15 +30,33 @@ async function requestWords(signal: AbortSignal): Promise<WordsResponse> {
   return body;
 }
 
+function WordGrid({ words }: { words: Word[] }) {
+  return (
+    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {words.map((word, index) => (
+        <li key={`${word.word}-${index}`} className="flex">
+          <WordCard word={word} index={index} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function WordExplorer() {
+  // "words" guarda as últimas palavras carregadas, para continuar exibindo-as se der erro
   const [state, setState] = useState<State>({ status: "loading", words: [] });
+  const [isSlow, setIsSlow] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
     // Cancela uma busca anterior que ainda esteja em andamento
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+
+    if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    slowTimerRef.current = setTimeout(() => setIsSlow(true), SLOW_NOTICE_MS);
 
     try {
       const { words, source } = await requestWords(controller.signal);
@@ -44,16 +68,24 @@ export function WordExplorer() {
         words: previous.words,
         message: error instanceof Error ? error.message : "Erro inesperado.",
       }));
+    } finally {
+      if (!controller.signal.aborted) {
+        if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+        setIsSlow(false);
+      }
     }
   }, []);
 
   // Primeira busca ao abrir a página
   useEffect(() => {
     load();
-    return () => controllerRef.current?.abort();
+    return () => {
+      controllerRef.current?.abort();
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    };
   }, [load]);
 
-  function handleNewWords() {
+  function reload() {
     setState((previous) => ({ status: "loading", words: previous.words }));
     load();
   }
@@ -75,7 +107,7 @@ export function WordExplorer() {
         </div>
         <button
           type="button"
-          onClick={handleNewWords}
+          onClick={reload}
           disabled={isLoading}
           className="rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -83,23 +115,55 @@ export function WordExplorer() {
         </button>
       </div>
 
-      {state.status === "error" && (
-        <p role="alert" className="text-red-700 dark:text-red-400">
-          {state.message}
-        </p>
+      {isLoading && (
+        <>
+          {isSlow && (
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Gerando palavras com IA. Isso pode levar alguns segundos...
+            </p>
+          )}
+          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Carregando palavras">
+            {Array.from({ length: SKELETON_COUNT }, (_, index) => (
+              <li key={index} className="flex">
+                <WordCardSkeleton />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
-      {isLoading && state.words.length === 0 ? (
-        <p className="min-h-96 text-zinc-500">Carregando palavras...</p>
-      ) : (
-        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={isLoading}>
-          {state.words.map((word, index) => (
-            <li key={`${word.word}-${index}`} className="flex">
-              <WordCard word={word} index={index} />
-            </li>
-          ))}
-        </ul>
+      {state.status === "error" && (
+        <>
+          <StatusPanel
+            variant="error"
+            title="Não conseguimos carregar novas palavras"
+            message={state.message}
+            actionLabel="Tentar de novo"
+            onAction={reload}
+          />
+          {state.words.length > 0 && (
+            <>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Enquanto isso, estas são as últimas palavras carregadas:
+              </p>
+              <WordGrid words={state.words} />
+            </>
+          )}
+        </>
       )}
+
+      {state.status === "success" &&
+        (state.words.length > 0 ? (
+          <WordGrid words={state.words} />
+        ) : (
+          <StatusPanel
+            variant="empty"
+            title="Nenhuma palavra por aqui"
+            message="O serviço não retornou palavras desta vez."
+            actionLabel="Gerar palavras"
+            onAction={reload}
+          />
+        ))}
     </section>
   );
 }
