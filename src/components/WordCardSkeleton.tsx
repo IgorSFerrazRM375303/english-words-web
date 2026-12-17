@@ -4,7 +4,7 @@ export function WordCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-1 animate-pulse flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      className="flex flex-1 motion-safe:animate-pulse flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="flex items-center justify-between">
         <div className="h-7 w-2/5 rounded-md bg-zinc-200 dark:bg-zinc-800" />

@@ -24,3 +24,24 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* Foco visível para quem navega pelo teclado, em botões, links e qualquer elemento focável.
+   Na camada base, para que classes do Tailwind possam sobrescrever quando necessário. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-indigo-500);
+    outline-offset: 3px;
+  }
+}
+
+/* Respeita quem pediu ao sistema para reduzir animações */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

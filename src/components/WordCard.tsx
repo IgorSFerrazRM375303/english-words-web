@@ -12,7 +12,7 @@ export function WordCard({ word, index }: WordCardProps) {
         <h3 lang="en" className="text-2xl font-bold tracking-tight first-letter:uppercase text-zinc-900 dark:text-zinc-50">
           {word.word}
         </h3>
-        <span className="text-sm font-medium text-zinc-500" aria-hidden="true">
+        <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400" aria-hidden="true">
           {String(index + 1).padStart(2, "0")}
         </span>
       </div>
