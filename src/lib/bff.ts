@@ -1,6 +1,6 @@
 import type { Word, WordsResponse, WordsSource } from "@/types/word";
 
-// O BFF desiste do Gemini em 15s e responde com a lista fixa; damos uma margem acima disso
+// O BFF desiste do Gemini em 18s (somando os modelos de reserva) e responde com a lista fixa; damos uma margem acima disso
 const BFF_TIMEOUT_MS = 20_000;
 
 /** Erro com a mensagem que pode ser mostrada ao usuário e o status HTTP sugerido. */
