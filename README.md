@@ -165,11 +165,16 @@ npx vercel deploy --prod
 
 ## Métricas de Web Vitals (Lighthouse)
 
-Medição feita com o Lighthouse 13.9 no site em produção, em 17/12/2026, com perfil limpo do navegador (equivalente a uma aba anônima). Rodamos 3 vezes em cada formato e registramos a execução mediana, porque a nota de performance varia um pouco entre execuções.
+Medição feita com o Lighthouse 13.9 no site em produção, em 17/12/2026, já com as favoritas, o botão de copiar e o seletor de tema, com perfil limpo do navegador (equivalente a uma aba anônima). Rodamos 3 vezes em cada formato e registramos a execução mediana, escolhida pelo mesmo critério do Lighthouse (a mais próxima da mediana de FCP e do tempo até a página ficar interativa), porque os resultados variam entre execuções.
+
+| Execução | 1 | 2 | 3 |
+|---|---|---|---|
+| Performance no celular | 96 | 98 | **96** |
+| Performance no desktop | 100 | **100** | 100 |
 
 | Categoria | Celular | Desktop |
 |---|---|---|
-| Performance | **93** | **100** |
+| Performance | **96** | **100** |
 | Acessibilidade | 100 | 100 |
 | Boas práticas | 100 | 100 |
 | SEO | 100 | 100 |
@@ -194,16 +199,18 @@ Tela de 1350 × 940 px, rede rápida e processador sem redução.
 | Métrica | O que mede | Bom (celular) | Celular | Desktop |
 |---|---|---|---|---|
 | **FCP** (First Contentful Paint) | Tempo até aparecer o primeiro conteúdo na tela (texto ou imagem). Indica quando o usuário percebe que a página começou a carregar. | ≤ 1,8 s | 0,9 s | 0,3 s |
-| **LCP** (Largest Contentful Paint) | Tempo até aparecer o maior elemento visível, normalmente o conteúdo principal. É a melhor medida de quando a página "parece pronta". | ≤ 2,5 s | 0,9 s | 0,3 s |
-| **TBT** (Total Blocking Time) | Quanto tempo a tela ficou travada por JavaScript depois do FCP: para cada tarefa que passa de 50 ms, soma-se o que excede esses 50 ms. Nesse tempo, cliques e toques não respondem. | ≤ 200 ms | 310 ms | 10 ms |
+| **LCP** (Largest Contentful Paint) | Tempo até aparecer o maior elemento visível, normalmente o conteúdo principal. É a melhor medida de quando a página "parece pronta". | ≤ 2,5 s | 2,1 s | 0,3 s |
+| **TBT** (Total Blocking Time) | Quanto tempo a tela ficou travada por JavaScript depois do FCP: para cada tarefa que passa de 50 ms, soma-se o que excede esses 50 ms. Nesse tempo, cliques e toques não respondem. | ≤ 200 ms | 180 ms | 40 ms |
 | **CLS** (Cumulative Layout Shift) | Quanto o conteúdo "pula" de lugar enquanto a página carrega, como um botão que se move na hora do clique. É uma pontuação, não um tempo. | ≤ 0,1 | 0,001 | 0,001 |
-| **Speed Index** | Velocidade com que o conteúdo visível vai sendo preenchido durante o carregamento. | ≤ 3,4 s | 2,4 s | 1,0 s |
+| **Speed Index** | Velocidade com que o conteúdo visível vai sendo preenchido durante o carregamento. | ≤ 3,4 s | 2,5 s | 1,0 s |
 
 LCP, CLS e INP formam os **Core Web Vitals**, as três métricas que o Google usa para avaliar a experiência de uma página. O **INP** (Interaction to Next Paint) mede quanto tempo a página leva para responder visualmente a um clique ou toque. Como depende de alguém interagir, ele não aparece na análise de carregamento do Lighthouse usada aqui; o **TBT** é a métrica de laboratório que melhor o representa.
 
 ### Análise
 
-- **LCP e FCP baixos:** a página é gerada estaticamente no build. O cabeçalho, que é o maior elemento da tela, chega pronto no HTML, e as palavras são buscadas depois, em `/api/words`.
+- **Todas as métricas na faixa ideal**, no celular e no desktop.
+- **FCP baixo:** a página é gerada estaticamente no build. O cabeçalho chega pronto no HTML, e as palavras são buscadas depois, em `/api/words`.
+- **LCP depende do tamanho das palavras:** normalmente o maior elemento da tela é o texto do cabeçalho, e o LCP fica em 0,9 s no celular (execuções 1 e 2). Quando a IA gera uma descrição longa, o card dela passa a ser o maior elemento, e o LCP vira o tempo de resposta da API. Foi o que aconteceu na execução registrada: 2,1 s, ainda abaixo do limite de 2,5 s.
 - **CLS quase zero:** enquanto as palavras carregam, aparecem cards "fantasma" com o mesmo tamanho dos cards reais, então nada muda de lugar quando o conteúdo chega.
-- **TBT de 310 ms no celular:** é o único ponto fora da faixa ideal. Vem quase todo da inicialização do React e do Next.js no processador simulado 4 vezes mais lento; no desktop, a mesma página tem 10 ms. O Lighthouse não aponta JavaScript sem uso, e a página inteira pesa 206 KB. Reduzir esse tempo exigiria tirar o React da página, o que não compensa com a nota já na faixa verde (90 a 100).
+- **TBT entre 160 e 200 ms no celular:** vem quase todo da inicialização do React e do Next.js no processador simulado 4 vezes mais lento. A página inteira pesa 211 KB, e o Lighthouse não aponta JavaScript sem uso. Os extras acrescentaram cerca de 5 KB. Na medição anterior, sem eles, o TBT tinha dado 310 ms: a diferença vem da variação entre execuções, porque o TBT simulado depende da carga do processador da máquina que roda o teste, e não dos extras.
 - **Acessibilidade 100:** contraste adequado nos temas claro e escuro, foco visível, link para pular ao conteúdo, idioma marcado e anúncio das novas palavras para leitores de tela.
