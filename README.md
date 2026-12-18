@@ -1,8 +1,157 @@
 # English Words
 
-Site para estudo de vocabulário em inglês (Next.js + Tailwind) - FIAP Front-end Engineering.
+Site para estudo de vocabulário em inglês. A cada clique, mostra 5 palavras novas, cada uma com a explicação em português e uma frase de exemplo em inglês. As palavras são geradas por IA (Google Gemini) através de uma API própria.
 
-**Site:** https://english-words-web-jet.vercel.app
+Projeto da disciplina **Front-end Engineering** do MBA FIAP (turma 11AOJR).
+
+| | Link |
+|---|---|
+| Site | https://english-words-web-jet.vercel.app |
+| API de palavras (BFF) | https://english-words-bff.vercel.app |
+| Repositório do site | https://github.com/IgorSFerrazRM375303/english-words-web |
+| Repositório da API | https://github.com/IgorSFerrazRM375303/english-words-bff |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/site-escuro.png">
+  <img alt="Página inicial do English Words com cinco cards de palavras em inglês, cada um com a explicação em português e uma frase de exemplo" src="docs/screenshots/site-claro.png">
+</picture>
+
+## Integrantes
+
+| Nome | RM |
+|---|---|
+| Igor da Silva Ferraz | RM375303 |
+| Bruna Carla Pereira | RM374640 |
+| Felipe Henrique de Albuquerque | RM373300 |
+
+## Funcionalidades
+
+- **Palavras novas a cada clique**, com explicação em português e frase de exemplo em inglês.
+- **Carregamento claro:** cards "fantasma" com o mesmo tamanho dos cards reais enquanto as palavras chegam. Se demorar mais de 5 segundos, aparece um aviso de que a IA ainda está gerando.
+- **Erros tratados:** se a API falhar, aparece uma mensagem com o botão "Tentar de novo", e as palavras anteriores continuam na tela.
+- **Funciona mesmo sem a IA:** quando o Gemini está indisponível, a API responde com palavras de uma lista fixa, e o site avisa que elas vêm dessa lista.
+- **Tema claro e escuro**, seguindo a preferência do sistema.
+- **Responsivo:** uma coluna no celular, duas no tablet e três no desktop.
+- **Acessível:** navegação por teclado com foco visível, link para pular ao conteúdo, anúncio das novas palavras para leitores de tela, idioma das palavras marcado como inglês e respeito à preferência de reduzir animações.
+
+## Stack
+
+| Tecnologia | Uso |
+|---|---|
+| Next.js 16 (App Router) | Framework do site e rota de API interna |
+| React 19 | Interface |
+| TypeScript | Tipagem do código e do contrato com a API |
+| Tailwind CSS 4 | Estilos, tema escuro e layout responsivo |
+| ESLint | Padronização do código |
+| GitHub Actions | Lint e build a cada Pull Request |
+| Vercel | Hospedagem, com deploy automático a cada merge na `main` |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U[Navegador] -->|GET /api/words| W[Site Next.js<br/>Vercel]
+    W -->|GET /ask| B[BFF Express<br/>Vercel]
+    B -->|generateContent| G[Google Gemini]
+    B -. falha ou limite .-> F[(Lista fixa)]
+```
+
+1. A página é gerada estaticamente no build, então o cabeçalho e o layout chegam prontos no HTML.
+2. No navegador, o componente `WordExplorer` chama `/api/words`, uma rota do próprio site.
+3. Essa rota roda no servidor da Vercel e chama o BFF em `/ask`. A resposta volta como `{ words, source }`, em que `source` diz se as palavras vieram do Gemini ou da lista fixa.
+
+```
+src/
+├── app/
+│   ├── layout.tsx            # HTML base, fontes, metadados e link para pular ao conteúdo
+│   ├── page.tsx              # Página inicial (estática)
+│   ├── globals.css           # Tailwind, foco visível e redução de animações
+│   └── api/words/route.ts    # GET /api/words: chama o BFF pelo servidor
+├── components/
+│   ├── Header.tsx
+│   ├── WordExplorer.tsx      # Busca as palavras e controla os estados da tela
+│   ├── WordCard.tsx          # Card de uma palavra
+│   ├── WordCardSkeleton.tsx  # Card "fantasma" do carregamento
+│   ├── StatusPanel.tsx       # Mensagens de erro e de lista vazia
+│   └── Footer.tsx            # Integrantes e links
+├── lib/bff.ts                # Chamada ao BFF, com tempo limite e validação
+└── types/word.ts             # Tipos Word e da resposta de /api/words
+```
+
+## Decisões de arquitetura
+
+### O navegador não chama o BFF diretamente
+
+O site tem a própria rota `/api/words`, que chama o BFF pelo servidor. Assim:
+
+- não há problema de CORS, porque o navegador só conversa com o próprio site;
+- a URL do BFF fica numa variável só do servidor (`BFF_URL`, sem o prefixo `NEXT_PUBLIC_`) e não aparece no código enviado ao navegador;
+- a rota valida a resposta do BFF e devolve erros com o status certo: 504 quando o BFF demora mais de 20 segundos, 502 quando ele falha ou responde fora do formato.
+
+### Página estática, palavras buscadas no navegador
+
+A página não espera o BFF para ser exibida: ela é gerada no build, e as palavras chegam depois. O cabeçalho aparece em menos de 1 segundo mesmo quando o Gemini leva vários segundos para responder. A rota `/api/words` envia `Cache-Control: no-store`, para que cada clique traga palavras novas, sem cache no navegador nem na CDN.
+
+### Estados da tela
+
+O `WordExplorer` trata quatro situações: carregando, sucesso, sucesso com a lista fixa e erro. Cada nova busca cancela a anterior, se ela ainda estiver em andamento, para que uma resposta antiga não substitua uma mais nova.
+
+## Como executar localmente
+
+Pré-requisito: Node.js 20.9 ou superior.
+
+```bash
+git clone https://github.com/IgorSFerrazRM375303/english-words-web.git
+cd english-words-web
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+O site abre em http://localhost:3000. Por padrão, o `.env.example` aponta para a API pública, então não é preciso subir o BFF.
+
+Para usar o BFF na própria máquina, siga o [README do BFF](https://github.com/IgorSFerrazRM375303/english-words-bff#como-executar-localmente), suba-o numa porta diferente (por exemplo, `PORT=4000`) e ajuste o `.env.local`:
+
+```bash
+BFF_URL=http://localhost:4000
+```
+
+### Scripts
+
+| Comando | O que faz |
+|---|---|
+| `npm run dev` | Servidor de desenvolvimento, com recarga ao salvar |
+| `npm run build` | Build de produção |
+| `npm start` | Executa o build de produção |
+| `npm run lint` | Verifica o código com o ESLint |
+
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `BFF_URL` | Sim | URL do BFF de palavras. Usada só no servidor |
+
+O arquivo `.env.local` não vai para o repositório. Use o `.env.example` como modelo.
+
+## Deploy na Vercel
+
+A Vercel detecta o Next.js sozinha, sem configuração extra.
+
+1. Na Vercel, clique em **Add New → Project** e importe este repositório do GitHub.
+2. Em **Environment Variables**, cadastre `BFF_URL` com a URL do BFF.
+3. Clique em **Deploy**.
+
+Não é preciso liberar o site no CORS do BFF: a chamada sai do servidor do site, e o CORS só vale para chamadas feitas pelo navegador.
+
+Depois disso, cada merge na `main` publica em produção, e cada Pull Request ganha um link de prévia. Antes do merge, o GitHub Actions roda o lint e o build, e a `main` só aceita Pull Requests com essa verificação aprovada.
+
+Pela linha de comando, o equivalente é:
+
+```bash
+npx vercel link
+npx vercel env add BFF_URL production
+npx vercel deploy --prod
+```
 
 ## Métricas de Web Vitals (Lighthouse)
 
