@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,7 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // O script abaixo pode colocar data-theme na tag antes de o React carregar
+      suppressHydrationWarning
     >
+      <head>
+        {/* Aplica o tema escolhido antes da primeira pintura, sem piscar o tema errado */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-black">
         {/* Primeiro item da navegação por teclado: pula direto para as palavras */}
         <a

@@ -30,7 +30,9 @@ Projeto da disciplina **Front-end Engineering** do MBA FIAP (turma 11AOJR).
 - **Carregamento claro:** cards "fantasma" com o mesmo tamanho dos cards reais enquanto as palavras chegam. Se demorar mais de 5 segundos, aparece um aviso de que a IA ainda está gerando.
 - **Erros tratados:** se a API falhar, aparece uma mensagem com o botão "Tentar de novo", e as palavras anteriores continuam na tela.
 - **Funciona mesmo sem a IA:** quando o Gemini está indisponível, a API responde com palavras de uma lista fixa, e o site avisa que elas vêm dessa lista.
-- **Tema claro e escuro**, seguindo a preferência do sistema.
+- **Favoritas:** a estrela de cada card guarda a palavra numa seção "Suas favoritas", salva no navegador (`localStorage`). Elas continuam lá depois de gerar novas palavras ou recarregar a página, e a lista se atualiza em todas as abas abertas.
+- **Copiar o exemplo:** um botão copia a frase de exemplo para a área de transferência e confirma com "Copiado!".
+- **Tema claro e escuro:** segue a preferência do sistema por padrão, e o seletor no topo permite fixar o claro ou o escuro. A escolha fica salva e é aplicada antes da página aparecer, sem piscar o tema errado.
 - **Responsivo:** uma coluna no celular, duas no tablet e três no desktop.
 - **Acessível:** navegação por teclado com foco visível, link para pular ao conteúdo, anúncio das novas palavras para leitores de tela, idioma das palavras marcado como inglês e respeito à preferência de reduzir animações.
 
@@ -63,18 +65,26 @@ flowchart LR
 ```
 src/
 ├── app/
-│   ├── layout.tsx            # HTML base, fontes, metadados e link para pular ao conteúdo
+│   ├── layout.tsx            # HTML base, fontes, metadados, script do tema e link para pular ao conteúdo
 │   ├── page.tsx              # Página inicial (estática)
-│   ├── globals.css           # Tailwind, foco visível e redução de animações
+│   ├── globals.css           # Tailwind, variante do tema escuro, foco visível e redução de animações
 │   └── api/words/route.ts    # GET /api/words: chama o BFF pelo servidor
 ├── components/
 │   ├── Header.tsx
+│   ├── ThemeToggle.tsx       # Seletor de tema: sistema, claro ou escuro
 │   ├── WordExplorer.tsx      # Busca as palavras e controla os estados da tela
 │   ├── WordCard.tsx          # Card de uma palavra
+│   ├── FavoriteButton.tsx    # Estrela de favoritar
+│   ├── CopyButton.tsx        # Botão de copiar o exemplo
+│   ├── Favorites.tsx         # Seção "Suas favoritas"
 │   ├── WordCardSkeleton.tsx  # Card "fantasma" do carregamento
 │   ├── StatusPanel.tsx       # Mensagens de erro e de lista vazia
 │   └── Footer.tsx            # Integrantes e links
-├── lib/bff.ts                # Chamada ao BFF, com tempo limite e validação
+├── lib/
+│   ├── bff.ts                # Chamada ao BFF, com tempo limite e validação
+│   ├── localStore.ts         # Valor do localStorage acompanhado pelos componentes, sincronizado entre abas
+│   ├── favorites.ts          # Palavras favoritas
+│   └── theme.ts              # Tema escolhido e script que o aplica antes da primeira pintura
 └── types/word.ts             # Tipos Word e da resposta de /api/words
 ```
 
